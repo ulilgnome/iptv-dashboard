@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULIL IPTV Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --bg-dark: #0a0a0c;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header & Form Tambah --- */
+        header {
+            padding: 20px;
+            background: linear-gradient(180deg, #111 0%, transparent 100%);
+            border-bottom: 1px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .nav-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+            margin: 0;
+            margin-right: 20px;
+        }
+
+        input {
+            background: var(--glass);
+            border: 1px solid #444;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 10px var(--neon-purple);
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        /* --- Main Layout --- */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 350px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(0, 243, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .search-box {
+            padding: 15px;
+            border-bottom: 1px solid #333;
+        }
+
+        #channel-list {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-blue) transparent;
+        }
+
+        .group-header {
+            padding: 10px 15px;
+            background: rgba(188, 19, 254, 0.1);
+            color: var(--neon-purple);
+            font-weight: bold;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            border-left: 3px solid var(--neon-purple);
+        }
+
+        .channel-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: 0.2s;
+        }
+
+        .channel-item:hover {
+            background: rgba(0, 243, 255, 0.1);
+            padding-left: 30px;
+        }
+
+        .channel-item.active {
+            background: linear-gradient(90deg, rgba(0, 243, 255, 0.2), transparent);
+            border-left: 4px solid var(--neon-blue);
+            color: var(--neon-blue);
+        }
+
+        /* Player Section */
+        .player-container {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a0c 100%);
+        }
+
+        .video-wrapper {
+            width: 100%;
+            max-width: 1000px;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(188, 19, 254, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+        }
+
+        #current-info {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #current-info h2 {
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue);
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="nav-container">
+        <h1>ULIL IPTV</h1>
+        <input type="text" id="m3u-url" placeholder="URL M3U Playlist..." style="width: 250px;">
+        <button onclick="loadM3U()">Load M3U</button>
+        
+        <div style="height: 30px; width: 1px; background: #444; margin: 0 10px;"></div>
+        
+        <input type="text" id="manual-group" placeholder="Group" style="width: 100px;">
+        <input type="text" id="manual-name" placeholder="Nama Siaran" style="width: 150px;">
+        <input type="text" id="manual-url" placeholder="URL .m3u8" style="width: 200px;">
+        <button onclick="addManualChannel()" style="border-color: var(--neon-purple); color: var(--neon-purple);">+ Add</button>
+    </div>
+</header>
+
+<div class="main-content">
+    <div class="sidebar">
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="Cari siaran..." style="width: 100%;">
+        </div>
+        <div id="channel-list">
+            <div style="padding: 20px; text-align: center; color: #555;">Masukkan URL atau Tambah Manual</div>
+        </div>
+    </div>
+
+    <div class="player-container">
+        <div class="video-wrapper">
+            <video id="video-player" controls autoplay></video>
+        </div>
+        <div id="current-info">
+            <p style="color: #888; margin-bottom: 0;">NOW PLAYING</p>
+            <h2 id="display-title">Silahkan Pilih Channel</h2>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+    let allChannels = [];
+    const video = document.getElementById('video-player');
+    const displayTitle = document.getElementById('display-title');
+    const listContainer = document.getElementById('channel-list');
+
+    // 1. Fungsi Load M3U
+    async function loadM3U() {
+        const url = document.getElementById('m3u-url').value;
+        if (!url) return;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.text();
+            parseM3U(data);
+        } catch (err) {
+            alert("Gagal memuat. Pastikan link valid & mendukung CORS.");
+        }
+    }
+
+    // 2. Fungsi Tambah Manual
+    function addManualChannel() {
+        const group = document.getElementById('manual-group').value || "Manual Input";
+        const name = document.getElementById('manual-name').value;
+        const url = document.getElementById('manual-url').value;
+
+        if (!name || !url) return alert("Isi Nama & URL!");
+
+        allChannels.push({ group, name, url });
+        renderChannels(allChannels);
+        
+        // Clear input
+        document.getElementById('manual-name').value = "";
+        document.getElementById('manual-url').value = "";
+    }
+
+    // 3. Parsing Logika
+    function parseM3U(content) {
+        const lines = content.split('\n');
+        allChannels = [];
+        
+        for (let i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith('#EXTINF:')) {
+                const groupMatch = lines[i].match(/group-title="(.*?)"/);
+                const group = groupMatch ? groupMatch[1] : "Lainnya";
+                const name = lines[i].split(',')[1]?.trim() || "Unknown";
+                const url = lines[i+1]?.trim();
+
+                if (url && url.startsWith('http')) {
+                    allChannels.push({ group, name, url });
+                }
+            }
+        }
+        renderChannels(allChannels);
+    }
+
+    // 4. Render UI
+    function renderChannels(data) {
+        listContainer.innerHTML = "";
+        const grouped = data.reduce((acc, curr) => {
+            if (!acc[curr.group]) acc[curr.group] = [];
+            acc[curr.group].push(curr);
+            return acc;
+        }, {});
+
+        for (const group in grouped) {
+            const header = document.createElement('div');
+            header.className = 'group-header';
+            header.innerText = group.toUpperCase();
+            listContainer.appendChild(header);
+
+            grouped[group].forEach(ch => {
+                const item = document.createElement('div');
+                item.className = 'channel-item';
+                item.innerText = ch.name;
+                item.onclick = () => playStream(ch.url, ch.name, item);
+                listContainer.appendChild(item);
+            });
+        }
+    }
+
+    // 5. Play Stream
+    function playStream(url, name, element) {
+        document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+        displayTitle.innerText = name;
+
+        if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource(url);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = url;
+            video.play();
+        }
+    }
+
+    // 6. Fitur Search
+    document.getElementById('search-input').addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        const filtered = allChannels.filter(ch => ch.name.toLowerCase().includes(term));
+        renderChannels(filtered);
+    });
+</script>
+</body>
+</html>
